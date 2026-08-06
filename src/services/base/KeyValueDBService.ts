@@ -51,7 +51,7 @@ export abstract class KeyValueDBService<T extends ServiceContext = ServiceContex
             // localStorage.removeItem(lsKey);
             await this._kvDB?.destroy();
             await yieldMicrotask();
-            this._kvDB = await this.openKeyValueDatabase(this.vault.getVaultName() + "-livesync-kv");
+            this._kvDB = await this.openKeyValueDatabase(this.vault.getVaultName() + "-livesync-fsx-kv");
             await delay(100);
         } catch (e) {
             this._kvDB = undefined!;
@@ -78,7 +78,7 @@ export abstract class KeyValueDBService<T extends ServiceContext = ServiceContex
             await this.tryCloseKvDB();
             await delay(10);
             await yieldMicrotask();
-            this._kvDB = await this.openKeyValueDatabase(this.vault.getVaultName() + "-livesync-kv");
+            this._kvDB = await this.openKeyValueDatabase(this.vault.getVaultName() + "-livesync-fsx-kv");
             await yieldMicrotask();
             await delay(100);
         } catch (e) {
