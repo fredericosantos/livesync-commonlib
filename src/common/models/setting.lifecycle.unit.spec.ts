@@ -126,7 +126,15 @@ describe("prepareSettingsForLoad", () => {
             .filter((key) => NEW_VAULT_SETTINGS[key as keyof ObsidianLiveSyncSettings] === undefined)
             .sort();
 
-        expect(differingKeys).toEqual(["handleFilenameCaseSensitive", "usePluginSyncV2"]);
+        // `liveSync` and `syncMaxSizeInMB` differ deliberately: a new vault
+        // syncs continuously and imposes no size cap. Existing vaults keep
+        // whatever they already had, which is what this separation is for.
+        expect(differingKeys).toEqual([
+            "handleFilenameCaseSensitive",
+            "liveSync",
+            "syncMaxSizeInMB",
+            "usePluginSyncV2",
+        ]);
         expect(deliberatelyUnsetKeys).toEqual(["autoAcceptCompatibleTweak", "isConfigured", "tweakModified"]);
     });
 
