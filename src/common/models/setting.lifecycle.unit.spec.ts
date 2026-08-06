@@ -130,8 +130,10 @@ describe("prepareSettingsForLoad", () => {
         // syncs continuously and imposes no size cap. Existing vaults keep
         // whatever they already had, which is what this separation is for.
         expect(differingKeys).toEqual([
+            "checkConflictOnlyOnOpen",
             "handleFilenameCaseSensitive",
             "liveSync",
+            "showMergeDialogOnlyOnActive",
             "syncMaxSizeInMB",
             "usePluginSyncV2",
         ]);

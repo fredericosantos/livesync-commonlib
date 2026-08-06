@@ -9,6 +9,13 @@ export const PREFERRED_BASE: Partial<ObsidianLiveSyncSettings> = {
     // Continuous replication. Anything else asks the user to choose how stale
     // their other devices may be, which is not a question with a good answer.
     liveSync: true,
+    // Conflicts are never a question. Text that can be merged is merged; text
+    // that cannot is kept as a second file beside the original. Neither path
+    // interrupts the user, so none of the knobs below are asked about.
+    disableMarkdownAutoMerge: false,
+    resolveConflictsByNewerFile: false,
+    checkConflictOnlyOnOpen: true,
+    showMergeDialogOnlyOnActive: true,
     chunkSplitterVersion: "v3-rabin-karp",
     usePluginSyncV2: true,
     handleFilenameCaseSensitive: false,
