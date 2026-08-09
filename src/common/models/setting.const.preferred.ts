@@ -16,6 +16,12 @@ export const PREFERRED_BASE: Partial<ObsidianLiveSyncSettings> = {
     resolveConflictsByNewerFile: false,
     checkConflictOnlyOnOpen: true,
     showMergeDialogOnlyOnActive: true,
+    // Status is one icon in the status bar, as Obsidian's own Sync does it,
+    // and nothing in the editor. Where a status indicator lives is not a
+    // decision worth putting to the user; it is a design decision.
+    showStatusOnStatusbar: true,
+    showStatusOnEditor: false,
+    showOnlyIconsOnEditor: false,
     chunkSplitterVersion: "v3-rabin-karp",
     usePluginSyncV2: true,
     handleFilenameCaseSensitive: false,

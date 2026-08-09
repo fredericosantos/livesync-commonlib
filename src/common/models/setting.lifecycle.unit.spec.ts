@@ -134,6 +134,7 @@ describe("prepareSettingsForLoad", () => {
             "handleFilenameCaseSensitive",
             "liveSync",
             "showMergeDialogOnlyOnActive",
+            "showStatusOnEditor",
             "syncMaxSizeInMB",
             "usePluginSyncV2",
         ]);
