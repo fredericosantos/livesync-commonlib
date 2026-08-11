@@ -23,6 +23,13 @@ export const PREFERRED_BASE: Partial<ObsidianLiveSyncSettings> = {
     showStatusOnEditor: false,
     showOnlyIconsOnEditor: false,
     chunkSplitterVersion: "v3-rabin-karp",
+    // The size the V3 splitter and a self-hosted CouchDB are tuned for. It is
+    // an upper bound; in practice content is divided more finely.
+    customChunkSize: 60,
+    // 0 means "never warn". Not -1, which means "undecided" and made the plug-in
+    // stop on start-up to ask. The warning is a setting now, so the answer to
+    // that question lives in the settings page.
+    notifyThresholdOfRemoteStorageSize: 0,
     usePluginSyncV2: true,
     handleFilenameCaseSensitive: false,
     E2EEAlgorithm: E2EEAlgorithms.V2,

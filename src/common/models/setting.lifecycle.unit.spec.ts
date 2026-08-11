@@ -131,8 +131,10 @@ describe("prepareSettingsForLoad", () => {
         // whatever they already had, which is what this separation is for.
         expect(differingKeys).toEqual([
             "checkConflictOnlyOnOpen",
+            "customChunkSize",
             "handleFilenameCaseSensitive",
             "liveSync",
+            "notifyThresholdOfRemoteStorageSize",
             "showMergeDialogOnlyOnActive",
             "showStatusOnEditor",
             "syncMaxSizeInMB",
