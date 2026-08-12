@@ -159,6 +159,19 @@ export const KeyIndexOfSettings: Record<keyof ObsidianLiveSyncSettings, number> 
     remoteConfigurations: 157,
     activeConfigurationId: 158,
     P2P_ActiveRemoteConfigurationId: 159,
+    // The configuration-folder categories. These travel in a setup link so a
+    // second device arrives with the same answers, rather than silently
+    // synchronising more than the first device had chosen to.
+    syncConfigApp: 160,
+    syncConfigAppearance: 161,
+    syncConfigThemesAndSnippets: 162,
+    syncConfigHotkeys: 163,
+    syncConfigCorePluginList: 164,
+    syncConfigCorePluginSettings: 165,
+    syncConfigCommunityPluginList: 166,
+    syncConfigCommunityPluginSettings: 167,
+    syncConfigPluginSelection: 168,
+    syncConfigNewPlugins: 169,
     autoAcceptCompatibleTweak: 160,
     tweakModified: -1,
     P2P_useDiagRTC: -1, // Do not encode into the QR Code.

@@ -88,6 +88,19 @@ export const SETTINGS_SCHEMA_DEFAULTS: ObsidianLiveSyncSettings = {
         "\\/node_modules\\/, \\/\\.git\\/, \\/obsidian-livesync\\/, \\/livesync-fsx\\/" as CustomRegExpSourceList<",">,
     syncInternalFilesTargetPatterns: "" as CustomRegExpSourceList<",">,
     syncInternalFilesInterval: 60,
+    // Every category on, so that switching the master toggle on does what the
+    // toggle says. A reader who wants less then turns categories off; a reader
+    // who accepted the default is not left wondering why nothing arrived.
+    syncConfigApp: true,
+    syncConfigAppearance: true,
+    syncConfigThemesAndSnippets: true,
+    syncConfigHotkeys: true,
+    syncConfigCorePluginList: true,
+    syncConfigCorePluginSettings: true,
+    syncConfigCommunityPluginList: true,
+    syncConfigCommunityPluginSettings: true,
+    syncConfigPluginSelection: {},
+    syncConfigNewPlugins: true,
     additionalSuffixOfDatabaseName: "",
     ignoreVersionCheck: false,
     lastReadUpdates: 0,

@@ -205,6 +205,38 @@ interface InternalFileSettings {
     watchInternalFileChanges: boolean;
 
     /**
+     * Which parts of the configuration folder are synchronised.
+     *
+     * These mirror the categories Obsidian's own Sync offers, one for one, and
+     * for the same reason: the reader already knows what "Hotkeys" or "Themes
+     * and snippets" means, and does not need to know that the first is one file
+     * and the second is two directories. `syncInternalFiles` remains the master
+     * switch; every category below is meaningless while it is off.
+     *
+     * Window layout (`workspace.json`) is deliberately absent. It describes the
+     * shape of one screen, and Obsidian's Sync does not carry it either.
+     */
+    syncConfigApp: boolean;
+    syncConfigAppearance: boolean;
+    syncConfigThemesAndSnippets: boolean;
+    syncConfigHotkeys: boolean;
+    syncConfigCorePluginList: boolean;
+    syncConfigCorePluginSettings: boolean;
+    syncConfigCommunityPluginList: boolean;
+    syncConfigCommunityPluginSettings: boolean;
+
+    /**
+     * Per-plugin choices, keyed by plugin id, for the plugin table.
+     *
+     * An id absent from this record follows `syncConfigNewPlugins`: a plugin
+     * installed on another device after the choices were made has no entry
+     * here, and silently doing nothing with it would be the wrong default in
+     * either direction unless the user has said which they want.
+     */
+    syncConfigPluginSelection: Record<string, boolean>;
+    syncConfigNewPlugins: boolean;
+
+    /**
      * Suppress notification of hidden files change.
      */
     suppressNotifyHiddenFilesChange: boolean;

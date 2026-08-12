@@ -176,13 +176,29 @@ export function prepareSettingsForLoad(
     const normalisedFilenameCase = typeof migrated.handleFilenameCaseSensitive !== "boolean";
     if (normalisedFilenameCase) migrated = { ...migrated, handleFilenameCaseSensitive: false };
 
+    // Customisation Sync has been replaced by the configuration categories, and
+    // a Vault that was using it must keep synchronising its plug-ins. Answering
+    // "off" by omission would be a silent regression: everything appears fine,
+    // and the plug-ins simply stop travelling.
+    //
+    // The reverse — a Vault that had it off — is left alone, so nothing starts
+    // synchronising that the user had not asked to.
+    const adoptedCustomisationSync = migrated.usePluginSync === true && migrated.syncInternalFiles !== true;
+    if (adoptedCustomisationSync) {
+        migrated = { ...migrated, syncInternalFiles: true, usePluginSync: false };
+    }
+
     return {
         settings: cloneSettings(migrated, SETTINGS_SCHEMA_DEFAULTS),
         sourceVersion,
         targetVersion,
         isNewVault: false,
         isFromFutureSchema: false,
-        changed: sourceVersion !== targetVersion || normalisedConfiguredState || normalisedFilenameCase,
+        changed:
+            sourceVersion !== targetVersion ||
+            normalisedConfiguredState ||
+            normalisedFilenameCase ||
+            adoptedCustomisationSync,
         requiresSyncReview: reviewReasons.length > 0,
         reviewReasons,
     };

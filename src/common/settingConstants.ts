@@ -200,6 +200,18 @@ export const SettingInformation: Partial<Record<keyof AllSettings, Configuration
         name: "Ignore files",
         desc: "Comma separated `.gitignore, .dockerignore`",
     },
+    // The categories of the configuration folder, named as Obsidian's own Sync
+    // names them. The plug-in overrides these labels for its own page; they are
+    // here so that a key without an override still has something to show.
+    syncConfigApp: { name: "App settings" },
+    syncConfigAppearance: { name: "Appearance" },
+    syncConfigThemesAndSnippets: { name: "Themes and snippets" },
+    syncConfigHotkeys: { name: "Hotkeys" },
+    syncConfigCorePluginList: { name: "Active core plugins" },
+    syncConfigCorePluginSettings: { name: "Core plugin settings" },
+    syncConfigCommunityPluginList: { name: "Active community plugins" },
+    syncConfigCommunityPluginSettings: { name: "Community plugins and their settings" },
+    syncConfigNewPlugins: { name: "Plugins installed later" },
     batch_size: {
         name: "Batch size",
         desc: "Number of changes to sync at a time. Defaults to 50. Minimum is 2.",

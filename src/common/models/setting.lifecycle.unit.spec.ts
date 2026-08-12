@@ -88,6 +88,30 @@ describe("prepareSettingsForLoad", () => {
         });
     });
 
+    it("carries a Customisation Sync user over to the configuration categories", () => {
+        const prepared = prepareSettingsForLoad({
+            settingVersion: CURRENT_SETTING_VERSION,
+            isConfigured: true,
+            usePluginSync: true,
+            syncInternalFiles: false,
+        });
+
+        expect(prepared.settings.syncInternalFiles).toBe(true);
+        expect(prepared.settings.usePluginSync).toBe(false);
+        expect(prepared.changed).toBe(true);
+    });
+
+    it("does not switch configuration sync on for a Vault that never had it", () => {
+        const prepared = prepareSettingsForLoad({
+            settingVersion: CURRENT_SETTING_VERSION,
+            isConfigured: true,
+            usePluginSync: false,
+            syncInternalFiles: false,
+        });
+
+        expect(prepared.settings.syncInternalFiles).toBe(false);
+    });
+
     it("does not downgrade settings written by a newer schema", () => {
         const futureVersion = CURRENT_SETTING_VERSION + 1;
         const prepared = prepareSettingsForLoad({
