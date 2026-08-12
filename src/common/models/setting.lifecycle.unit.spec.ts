@@ -158,7 +158,6 @@ describe("prepareSettingsForLoad", () => {
             "customChunkSize",
             "handleFilenameCaseSensitive",
             "liveSync",
-            "notifyThresholdOfRemoteStorageSize",
             "showMergeDialogOnlyOnActive",
             "showStatusOnEditor",
             "syncMaxSizeInMB",

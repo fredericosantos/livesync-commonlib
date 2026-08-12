@@ -1,14 +1,9 @@
 import { describe, it, expect, beforeAll, vi } from "vitest";
 
-import {
-    onNotifyRemoteSizeNotConfiguredFactory,
-    onNotifyRemoteSizeExceedFactory,
-    scanAllStat,
-    useCheckRemoteSize,
-} from "./checkRemoteSize";
+import { onNotifyRemoteSizeExceedFactory, scanAllStat, useCheckRemoteSize } from "./checkRemoteSize";
 import { type LogFunction, createInstanceLogFunction } from "@lib/services/lib/logUtils";
+import { LOG_LEVEL_NOTICE } from "@lib/common/types";
 import { englishMessageTranslator as $msg } from "@lib/services/base/MessageTranslator";
-import { EVENT_REQUEST_CHECK_REMOTE_SIZE } from "@lib/events/coreEvents";
 import { createServiceContext } from "@lib/services/base/ServiceBase";
 
 const APIServiceMock = {
@@ -21,783 +16,121 @@ function createLogger(name: string): LogFunction {
     return createInstanceLogFunction(name, APIServiceMock as any);
 }
 
-function createTranslatedContext() {
-    return createServiceContext({ translate: $msg });
+interface HostOptions {
+    threshold: number;
+    estimatedSize?: number | null;
+    isOnline?: boolean;
+    remoteStatus?: unknown;
 }
 
-describe("onNotifyRemoteSizeNotConfigured", () => {
-    let logger: LogFunction;
-
-    beforeAll(() => {
-        logger = createLogger("TestLogger");
-    });
-
-    it("should return true if threshold is already configured", async () => {
-        const mockAPI = {
-            isOnline: true,
-        };
-
-        const mockSetting = {
-            currentSettings() {
-                return {
-                    notifyThresholdOfRemoteStorageSize: 800,
-                };
-            },
-        };
-
-        const host = {
-            services: {
-                context: createTranslatedContext(),
-                API: mockAPI,
-                setting: mockSetting,
-            },
-            serviceModules: {},
-        } as any;
-
-        const handler = onNotifyRemoteSizeNotConfiguredFactory(host, logger);
-        const result = await handler();
-
-        expect(result).toBe(true);
-    });
-
-    it("defers configuration choices to a clickable notice", async () => {
-        let action: ((event: Pick<MouseEvent, "preventDefault">) => void) | undefined;
-        let configuredAnchor: HTMLAnchorElement | undefined;
-        const askSelectStringDialogue = vi.fn().mockResolvedValue("ignored");
-        const askInPopup = vi.fn(
-            (_key: string, _message: string, configureAnchor: (anchor: HTMLAnchorElement) => void) => {
-                const anchor = {
-                    addEventListener: vi.fn(
-                        (_event: string, handler: (event: Pick<MouseEvent, "preventDefault">) => void) => {
-                            action = handler;
-                        }
-                    ),
-                    textContent: "",
-                } as unknown as HTMLAnchorElement;
-                configuredAnchor = anchor;
-                configureAnchor(anchor);
-            }
-        );
-        const host = {
-            services: {
-                context: createTranslatedContext(),
-                API: {
-                    isOnline: true,
-                    confirm: { askInPopup, askSelectStringDialogue },
-                },
-                setting: {
-                    currentSettings: () => ({ notifyThresholdOfRemoteStorageSize: -1 }),
-                    applyPartial: vi.fn().mockResolvedValue(true),
-                },
-            },
-            serviceModules: {},
-        } as any;
-
-        const handler = onNotifyRemoteSizeNotConfiguredFactory(host, logger);
-        await expect(handler()).resolves.toBe(true);
-
-        expect(askInPopup).toHaveBeenCalledOnce();
-        expect(configuredAnchor?.href).toBe("#");
-        expect(askSelectStringDialogue).not.toHaveBeenCalled();
-
-        action?.({ preventDefault: vi.fn() });
-        await vi.waitFor(() => expect(askSelectStringDialogue).toHaveBeenCalledOnce());
-        expect(askSelectStringDialogue.mock.calls[0][2]).not.toHaveProperty("timeout");
-    });
-
-    const ANSWER_0 = $msg("moduleCheckRemoteSize.optionNoWarn");
-    const ANSWER_800 = $msg("moduleCheckRemoteSize.option800MB");
-    const ANSWER_2000 = $msg("moduleCheckRemoteSize.option2GB");
-    const ASK_ME_NEXT_TIME = $msg("moduleCheckRemoteSize.optionAskMeLater");
-    const expectedResults = {
-        [ANSWER_0]: 0,
-        [ANSWER_800]: 800,
-        [ANSWER_2000]: 2000,
-        [ASK_ME_NEXT_TIME]: -1, // Assuming ASK_ME_NEXT_TIME does not change the setting
-    };
-    const initialSettings = {
-        notifyThresholdOfRemoteStorageSize: -1,
-    };
-    it.each([ANSWER_0, ANSWER_800, ANSWER_2000, ASK_ME_NEXT_TIME])(
-        "should show dialogue and apply settings when user selects option %s",
-        async (selectedOption) => {
-            const mockAPI = {
-                isOnline: true,
-                confirm: {
-                    askSelectStringDialogue: vi.fn().mockResolvedValue(selectedOption),
-                },
-            };
-
-            let appliedSettings = {
-                ...initialSettings,
-            };
-
-            const mockSetting = {
-                currentSettings() {
-                    return appliedSettings;
-                },
-                applyPartial: vi.fn(async (settings) => {
-                    appliedSettings = settings;
-                    return await Promise.resolve(true);
-                }),
-            };
-
-            const host = {
-                services: {
-                    context: createTranslatedContext(),
-                    API: mockAPI,
-                    setting: mockSetting,
-                },
-                serviceModules: {},
-            } as any;
-
-            // The context and expected answers use the same real translator, while the dialogue itself remains injected.
-            const handler = onNotifyRemoteSizeNotConfiguredFactory(host, logger, "dialogue");
-            const result = await handler();
-
-            expect(result).toBe(true);
-            expect(mockAPI.confirm.askSelectStringDialogue).toHaveBeenCalled();
-            expect(appliedSettings.notifyThresholdOfRemoteStorageSize).toBe(expectedResults[selectedOption]);
-        }
+function createHost({ threshold, estimatedSize, isOnline = true, remoteStatus }: HostOptions) {
+    const askSelectStringDialogue = vi.fn();
+    const askInPopup = vi.fn();
+    const applyPartial = vi.fn();
+    const getRemoteStatus = vi.fn().mockResolvedValue(
+        remoteStatus !== undefined ? remoteStatus : estimatedSize === undefined ? {} : { estimatedSize }
     );
-});
+    const host = {
+        services: {
+            context: createServiceContext({ translate: $msg }),
+            API: { isOnline, addLog: vi.fn(), confirm: { askSelectStringDialogue, askInPopup } },
+            replicator: { getActiveReplicator: () => ({ getRemoteStatus }) },
+            setting: {
+                currentSettings: () => ({ notifyThresholdOfRemoteStorageSize: threshold }),
+                applyPartial,
+            },
+        },
+        serviceModules: {},
+    } as any;
+    return { host, askSelectStringDialogue, askInPopup, applyPartial, getRemoteStatus };
+}
 
-describe("onNotifyRemoteSizeExceed", () => {
+describe("the remote storage size check", () => {
     let logger: LogFunction;
 
     beforeAll(() => {
         logger = createLogger("TestLogger");
     });
 
-    it("should skip check when network is offline", async () => {
-        const mockAPI = {
-            isOnline: false,
-        };
+    // The whole of the interaction that used to live here is gone: a start-up
+    // toast asking whether to warn at all, a dialogue offering 800 MB / 2 GB /
+    // never / ask later, a second dialogue offering to raise the limit by
+    // 100 MB or rebuild the entire database, and a command whose job was to
+    // set the threshold back to "undecided" so the questions would return.
+    it("never asks anything", async () => {
+        for (const threshold of [-1, 0, 800]) {
+            const { host, askSelectStringDialogue, askInPopup, applyPartial } = createHost({
+                threshold,
+                estimatedSize: 900 * 1024 * 1024,
+            });
 
-        const mockReplicator = {
-            getActiveReplicator: () => null,
-        };
+            await expect(onNotifyRemoteSizeExceedFactory(host, logger)()).resolves.toBe(true);
 
-        const mockSetting = {
-            currentSettings() {
-                return {
-                    notifyThresholdOfRemoteStorageSize: 800,
-                };
-            },
-        };
-
-        const host = {
-            services: {
-                context: createTranslatedContext(),
-                API: mockAPI,
-                replicator: mockReplicator,
-                setting: mockSetting,
-            },
-            serviceModules: {},
-        } as any;
-
-        const handler = onNotifyRemoteSizeExceedFactory(host, logger);
-        const result = await handler();
-
-        expect(result).toBe(true);
-    });
-
-    it("should return true if remote status cannot be obtained", async () => {
-        const mockAPI = {
-            isOnline: true,
-        };
-
-        const mockActiveReplicator = {
-            getRemoteStatus: vi.fn().mockResolvedValue(null),
-        };
-
-        const mockReplicator = {
-            getActiveReplicator: () => mockActiveReplicator,
-        };
-
-        const mockSetting = {
-            currentSettings() {
-                return {
-                    notifyThresholdOfRemoteStorageSize: 800,
-                };
-            },
-        };
-
-        const host = {
-            services: {
-                context: createTranslatedContext(),
-                API: mockAPI,
-                replicator: mockReplicator,
-                setting: mockSetting,
-            },
-            serviceModules: {},
-        } as any;
-
-        const handler = onNotifyRemoteSizeExceedFactory(host, logger);
-        const result = await handler();
-
-        expect(result).toBe(true);
-    });
-
-    it("should return true if size is within threshold", async () => {
-        const mockAPI = {
-            isOnline: true,
-        };
-
-        const mockActiveReplicator = {
-            getRemoteStatus: vi.fn().mockResolvedValue({
-                estimatedSize: 500 * 1024 * 1024, // 500 MB
-            }),
-        };
-
-        const mockReplicator = {
-            getActiveReplicator: () => mockActiveReplicator,
-        };
-
-        const mockSetting = {
-            currentSettings() {
-                return {
-                    notifyThresholdOfRemoteStorageSize: 800, // 800 MB
-                };
-            },
-        };
-
-        const host = {
-            services: {
-                context: createTranslatedContext(),
-                API: mockAPI,
-                replicator: mockReplicator,
-                setting: mockSetting,
-            },
-            serviceModules: {},
-        } as any;
-
-        const handler = onNotifyRemoteSizeExceedFactory(host, logger);
-        const result = await handler();
-
-        expect(result).toBe(true);
-    });
-
-    it("defers exceeded-size choices to a clickable notice", async () => {
-        let action: ((event: Pick<MouseEvent, "preventDefault">) => void) | undefined;
-        const askSelectStringDialogue = vi.fn().mockResolvedValue("ignored");
-        const askInPopup = vi.fn(
-            (_key: string, _message: string, configureAnchor: (anchor: HTMLAnchorElement) => void) => {
-                const anchor = {
-                    addEventListener: vi.fn(
-                        (_event: string, handler: (event: Pick<MouseEvent, "preventDefault">) => void) => {
-                            action = handler;
-                        }
-                    ),
-                    textContent: "",
-                } as unknown as HTMLAnchorElement;
-                configureAnchor(anchor);
-            }
-        );
-        const host = {
-            services: {
-                context: createTranslatedContext(),
-                API: {
-                    isOnline: true,
-                    confirm: { askInPopup, askSelectStringDialogue },
-                },
-                replicator: {
-                    getActiveReplicator: () => ({
-                        getRemoteStatus: vi.fn().mockResolvedValue({ estimatedSize: 1000 * 1024 * 1024 }),
-                    }),
-                },
-                setting: {
-                    currentSettings: () => ({ notifyThresholdOfRemoteStorageSize: 800 }),
-                    applyPartial: vi.fn().mockResolvedValue(true),
-                },
-            },
-            serviceModules: {},
-        } as any;
-
-        const handler = onNotifyRemoteSizeExceedFactory(host, logger);
-        await expect(handler()).resolves.toBe(true);
-
-        expect(askInPopup).toHaveBeenCalledOnce();
-        expect(askSelectStringDialogue).not.toHaveBeenCalled();
-
-        action?.({ preventDefault: vi.fn() });
-        await vi.waitFor(() => expect(askSelectStringDialogue).toHaveBeenCalledOnce());
-        expect(askSelectStringDialogue.mock.calls[0][2]).not.toHaveProperty("timeout");
-    });
-
-    const testEstimatedSize = 1000 * 1024 * 1024; // 1000 MB
-    const newMax = ~~(testEstimatedSize / 1024 / 1024) + 100; // Same calculation as in the handler
-    const ANSWER_ENLARGE_LIMIT = $msg("moduleCheckRemoteSize.optionIncreaseLimit", {
-        newMax: newMax.toString(),
-    });
-    const ANSWER_REBUILD = $msg("moduleCheckRemoteSize.optionRebuildAll");
-    const ANSWER_IGNORE = $msg("moduleCheckRemoteSize.optionDismiss");
-    const expectedResults = {
-        [ANSWER_ENLARGE_LIMIT]: {
-            notifyThresholdOfRemoteStorageSize: newMax,
-            result: true,
-        },
-        [ANSWER_IGNORE]: {
-            notifyThresholdOfRemoteStorageSize: 800, // Assuming it does not change the setting immediately
-            result: true,
-        },
-        // [ANSWER_REBUILD]: {
-        //     notifyThresholdOfRemoteStorageSize: 800, // Assuming it does not change the setting immediately
-        //     result: true,
-        // }
-    };
-    it.each(Object.keys(expectedResults))("should show dialogue when size exceeds threshold:%s", async (key) => {
-        const mockAPI = {
-            isOnline: true,
-            confirm: {
-                askSelectStringDialogue: vi.fn().mockResolvedValue(key),
-            },
-        };
-
-        const mockActiveReplicator = {
-            getRemoteStatus: vi.fn().mockResolvedValue({
-                estimatedSize: testEstimatedSize, // 1000 MB - exceeds threshold
-            }),
-        };
-
-        const mockReplicator = {
-            getActiveReplicator: () => mockActiveReplicator,
-        };
-        const initialSettings = {
-            notifyThresholdOfRemoteStorageSize: 800,
-        };
-
-        let appliedSettings = {
-            ...initialSettings,
-        };
-
-        const mockSetting = {
-            currentSettings() {
-                return appliedSettings;
-            },
-            applyPartial: vi.fn(async (settings) => {
-                appliedSettings = settings;
-                return await Promise.resolve(true);
-            }),
-        };
-
-        const host = {
-            services: {
-                context: createTranslatedContext(),
-                API: mockAPI,
-                replicator: mockReplicator,
-                setting: mockSetting,
-            },
-            serviceModules: {},
-        } as any;
-
-        const handler = onNotifyRemoteSizeExceedFactory(host, logger, "dialogue");
-        const result = await handler();
-
-        // The API confirm method should be called when size exceeds threshold
-        expect(mockAPI.confirm.askSelectStringDialogue).toHaveBeenCalled();
-        expect(result).toBe(true);
-        expect(appliedSettings.notifyThresholdOfRemoteStorageSize).toBe(
-            expectedResults[key].notifyThresholdOfRemoteStorageSize
-        );
-    });
-    const rebuildExpectedResults = {
-        yes: {
-            notifyThresholdOfRemoteStorageSize: -1,
-            result: false, // Assuming the handler returns false after scheduling rebuild
-        },
-        no: {
-            notifyThresholdOfRemoteStorageSize: 800, // Assuming it does not change the setting immediately
-            result: true,
-        },
-    };
-    it.each(["yes", "no"])("should handle user selecting rebuild option:%s", async (answer) => {
-        const mockAPI = {
-            isOnline: true,
-            confirm: {
-                askSelectStringDialogue: vi.fn().mockResolvedValue(ANSWER_REBUILD),
-                askYesNoDialog: vi.fn().mockResolvedValue(answer),
-            },
-        };
-
-        const mockActiveReplicator = {
-            getRemoteStatus: vi.fn().mockResolvedValue({
-                estimatedSize: testEstimatedSize, // 1000 MB - exceeds threshold
-            }),
-        };
-
-        const mockReplicator = {
-            getActiveReplicator: () => mockActiveReplicator,
-        };
-        const initialSettings = {
-            notifyThresholdOfRemoteStorageSize: 800,
-        };
-
-        let appliedSettings = {
-            ...initialSettings,
-        };
-
-        const mockSetting = {
-            currentSettings() {
-                return appliedSettings;
-            },
-            applyPartial: vi.fn(async (settings) => {
-                appliedSettings = settings;
-                return await Promise.resolve(true);
-            }),
-        };
-        const rebuilderMock = {
-            scheduleRebuild: vi.fn().mockResolvedValue(true),
-        };
-
-        const host = {
-            services: {
-                context: createTranslatedContext(),
-                API: mockAPI,
-                replicator: mockReplicator,
-                setting: mockSetting,
-            },
-            serviceModules: {
-                rebuilder: rebuilderMock,
-            },
-        } as any;
-
-        const handler = onNotifyRemoteSizeExceedFactory(host, logger, "dialogue");
-        const result = await handler();
-
-        // The API confirm method should be called when size exceeds threshold
-        expect(mockAPI.confirm.askSelectStringDialogue).toHaveBeenCalled();
-        expect(result).toBe(rebuildExpectedResults[answer as keyof typeof rebuildExpectedResults].result);
-        if (result === false) {
-            expect(rebuilderMock.scheduleRebuild).toHaveBeenCalled();
+            expect(askSelectStringDialogue, `threshold ${threshold}`).not.toHaveBeenCalled();
+            expect(askInPopup, `threshold ${threshold}`).not.toHaveBeenCalled();
+            expect(applyPartial, `threshold ${threshold}`).not.toHaveBeenCalled();
         }
-        expect(appliedSettings.notifyThresholdOfRemoteStorageSize).toBe(
-            rebuildExpectedResults[answer as keyof typeof rebuildExpectedResults].notifyThresholdOfRemoteStorageSize
-        );
-    });
-    it("should handle user dialogue responses correctly", async () => {
-        const mockAPI = {
-            isOnline: true,
-            confirm: {
-                askSelectStringDialogue: vi.fn().mockResolvedValue("ignored_value"), // Any value will trigger the Dismiss/Close path
-            },
-        };
-
-        const mockActiveReplicator = {
-            getRemoteStatus: vi.fn().mockResolvedValue({
-                estimatedSize: 1000 * 1024 * 1024, // 1000 MB
-            }),
-        };
-
-        const mockReplicator = {
-            getActiveReplicator: () => mockActiveReplicator,
-        };
-
-        const mockSetting = {
-            currentSettings() {
-                return {
-                    notifyThresholdOfRemoteStorageSize: 800, // 800 MB
-                };
-            },
-            applyPartial: vi.fn().mockResolvedValue(true),
-        };
-
-        const host = {
-            services: {
-                context: createTranslatedContext(),
-                API: mockAPI,
-                replicator: mockReplicator,
-                setting: mockSetting,
-            },
-            serviceModules: {},
-        } as any;
-
-        const handler = onNotifyRemoteSizeExceedFactory(host, logger, "dialogue");
-        const result = await handler();
-
-        expect(result).toBe(true);
-        expect(mockAPI.confirm.askSelectStringDialogue).toHaveBeenCalled();
     });
 
-    it("should treat an unmatched response as dismissal", async () => {
-        const mockAPI = {
-            isOnline: true,
-            confirm: {
-                askSelectStringDialogue: vi.fn().mockResolvedValue("unknown"),
-                askYesNoDialog: vi.fn().mockResolvedValue("no"),
-            },
-        };
+    it("says nothing at all when the threshold is zero or below", async () => {
+        for (const threshold of [0, -1]) {
+            const { host, getRemoteStatus } = createHost({ threshold, estimatedSize: 900 * 1024 * 1024 });
 
-        const mockActiveReplicator = {
-            getRemoteStatus: vi.fn().mockResolvedValue({
-                estimatedSize: 1000 * 1024 * 1024, // 1000 MB - exceeds threshold
-            }),
-        };
+            await expect(onNotifyRemoteSizeExceedFactory(host, logger)()).resolves.toBe(true);
 
-        const mockReplicator = {
-            getActiveReplicator: () => mockActiveReplicator,
-        };
-
-        const mockRebuilder = {
-            scheduleRebuild: vi.fn().mockResolvedValue(true),
-        };
-
-        const mockSetting = {
-            currentSettings() {
-                return {
-                    notifyThresholdOfRemoteStorageSize: 800, // 800 MB
-                };
-            },
-            applyPartial: vi.fn().mockResolvedValue(true),
-        };
-
-        const host = {
-            services: {
-                context: createTranslatedContext(),
-                API: mockAPI,
-                replicator: mockReplicator,
-                setting: mockSetting,
-            },
-            serviceModules: {
-                rebuilder: mockRebuilder,
-            },
-        } as any;
-
-        const handler = onNotifyRemoteSizeExceedFactory(host, logger, "dialogue");
-        const result = await handler();
-
-        expect(result).toBe(true);
-        expect(mockAPI.confirm.askSelectStringDialogue).toHaveBeenCalled();
+            // Not even measured: asking the server how big it is costs a
+            // request, and the answer has no reader.
+            expect(getRemoteStatus, `threshold ${threshold}`).not.toHaveBeenCalled();
+        }
     });
 
-    it("should not trigger rebuild when user cancels", async () => {
-        const mockAPI = {
-            isOnline: true,
-            confirm: {
-                askSelectStringDialogue: vi.fn().mockResolvedValue("some_other_value"),
-            },
-        };
+    it("states the size once, without a question attached, when the threshold is passed", async () => {
+        const { host } = createHost({ threshold: 800, estimatedSize: 900 * 1024 * 1024 });
+        const log = vi.fn();
 
-        const mockActiveReplicator = {
-            getRemoteStatus: vi.fn().mockResolvedValue({
-                estimatedSize: 1000 * 1024 * 1024, // 1000 MB
-            }),
-        };
+        await expect(onNotifyRemoteSizeExceedFactory(host, log)()).resolves.toBe(true);
 
-        const mockReplicator = {
-            getActiveReplicator: () => mockActiveReplicator,
-        };
-
-        const mockRebuilder = {
-            scheduleRebuild: vi.fn(),
-        };
-
-        const mockSetting = {
-            currentSettings() {
-                return {
-                    notifyThresholdOfRemoteStorageSize: 800, // 800 MB
-                };
-            },
-            applyPartial: vi.fn().mockResolvedValue(true),
-        };
-
-        const host = {
-            services: {
-                context: createTranslatedContext(),
-                API: mockAPI,
-                replicator: mockReplicator,
-                setting: mockSetting,
-            },
-            serviceModules: {
-                rebuilder: mockRebuilder,
-            },
-        } as any;
-
-        const handler = onNotifyRemoteSizeExceedFactory(host, logger, "dialogue");
-        const result = await handler();
-
-        expect(result).toBe(true);
-        expect(mockRebuilder.scheduleRebuild).not.toHaveBeenCalled();
-    });
-});
-
-describe("scanAllStat", () => {
-    let logger: LogFunction;
-
-    beforeAll(() => {
-        logger = createLogger("TestLogger");
+        const notices = log.mock.calls.filter(([, level]) => level === LOG_LEVEL_NOTICE);
+        expect(notices).toHaveLength(1);
+        expect(notices[0][0]).toContain("past the");
     });
 
-    it("should reset threshold when resetThreshold is true", async () => {
-        const mockAPI = {
-            isOnline: true,
-        };
+    it("stays quiet while the database is under the threshold", async () => {
+        const { host } = createHost({ threshold: 800, estimatedSize: 500 * 1024 * 1024 });
+        const log = vi.fn();
 
-        // let appliedSettings: any = null;
+        await expect(onNotifyRemoteSizeExceedFactory(host, log)()).resolves.toBe(true);
 
-        const mockSetting = {
-            currentSettings() {
-                return {
-                    notifyThresholdOfRemoteStorageSize: 800,
-                };
-            },
-            applyPartial: vi.fn(async (settings) => {
-                // appliedSettings = settings;
-                return await Promise.resolve(true);
-            }),
-            onSettingRealised: {
-                addHandler: () => {},
-            },
-        };
-
-        const mockAppLifecycle = {
-            onScanningStartupIssues: {
-                addHandler: () => {},
-            },
-        };
-
-        const mockReplicator = {
-            getActiveReplicator: () => ({
-                getRemoteStatus: vi.fn().mockResolvedValue(null),
-            }),
-        };
-
-        const host = {
-            services: {
-                context: createTranslatedContext(),
-                API: mockAPI,
-                setting: mockSetting,
-                appLifecycle: mockAppLifecycle,
-                replicator: mockReplicator,
-            },
-            serviceModules: {},
-        } as any;
-
-        await scanAllStat(host, logger, true);
-
-        expect(mockSetting.applyPartial).toHaveBeenCalledWith({ notifyThresholdOfRemoteStorageSize: -1 }, true);
+        expect(log.mock.calls.filter(([, level]) => level === LOG_LEVEL_NOTICE)).toHaveLength(0);
     });
 
-    it("should not reset threshold when resetThreshold is false", async () => {
-        const mockAPI = {
-            isOnline: true,
-        };
+    it("never blocks synchronisation over a measurement it could not take", async () => {
+        const offline = createHost({ threshold: 800, estimatedSize: 900 * 1024 * 1024, isOnline: false });
+        await expect(onNotifyRemoteSizeExceedFactory(offline.host, logger)()).resolves.toBe(true);
 
-        let applyCallCount = 0;
+        const unreadable = createHost({ threshold: 800, remoteStatus: null });
+        await expect(onNotifyRemoteSizeExceedFactory(unreadable.host, logger)()).resolves.toBe(true);
 
-        const mockSetting = {
-            currentSettings() {
-                return {
-                    notifyThresholdOfRemoteStorageSize: 800,
-                };
-            },
-            applyPartial: vi.fn(async (settings) => {
-                applyCallCount++;
-                return await Promise.resolve(true);
-            }),
-            onSettingRealised: {
-                addHandler: () => {},
-            },
-        };
-
-        const mockAppLifecycle = {
-            onScanningStartupIssues: {
-                addHandler: () => {},
-            },
-        };
-
-        const mockReplicator = {
-            getActiveReplicator: () => ({
-                getRemoteStatus: vi.fn().mockResolvedValue(null),
-            }),
-        };
-
-        const host = {
-            services: {
-                context: createTranslatedContext(),
-                API: mockAPI,
-                setting: mockSetting,
-                appLifecycle: mockAppLifecycle,
-                replicator: mockReplicator,
-            },
-            serviceModules: {},
-        } as any;
-
-        applyCallCount = 0;
-        await scanAllStat(host, logger, false);
-
-        // applyPartial should not be called when resetThreshold is false
-        expect(applyCallCount).toBe(0);
+        const sizeless = createHost({ threshold: 800, remoteStatus: {} });
+        await expect(onNotifyRemoteSizeExceedFactory(sizeless.host, logger)()).resolves.toBe(true);
     });
-});
 
-describe("useCheckRemoteSize", () => {
-    it("should register event handlers on app lifecycle events", async () => {
-        const context = createServiceContext();
-        const commandCallbacks = [] as any[];
-        const logs = [] as string[];
-        const mockAPI = {
-            addCommand: vi.fn((command) => {
-                commandCallbacks.push(command.callback);
-            }),
-            addLog(message: string, level?: any) {
-                console.log(`${message}`);
-                logs.push(message);
-            },
-            isOnline: false, // Prevent actual logic from running during this test
-        };
-        const settingMock = {
-            applyPartial: vi.fn().mockResolvedValue(true),
-            currentSettings() {
-                return {
-                    notifyThresholdOfRemoteStorageSize: 10,
-                };
-            },
-        };
-        const onScanningStartupIssuesHandlers = [] as any[];
-        const onInitialisedHandlers = [] as any[];
-        const mockAppLifecycle = {
-            onScanningStartupIssues: {
-                addHandler: vi.fn((handler) => onScanningStartupIssuesHandlers.push(handler)),
-            },
-            onInitialise: {
-                addHandler: vi.fn((handler) => onInitialisedHandlers.push(handler)),
-            },
-        };
-        const host = {
-            services: {
-                context,
-                API: mockAPI,
-                setting: settingMock,
-                appLifecycle: mockAppLifecycle,
-            },
-            serviceModules: {},
-        } as any;
+    it("checks on start-up and registers nothing else", async () => {
+        const onScanningStartupIssues = { addHandler: vi.fn() };
+        const onInitialise = { addHandler: vi.fn() };
+        const addCommand = vi.fn();
+        const { host } = createHost({ threshold: 0 });
+        host.services.appLifecycle = { onScanningStartupIssues, onInitialise };
+        host.services.API.addCommand = addCommand;
 
         useCheckRemoteSize(host);
-        expect(mockAppLifecycle.onScanningStartupIssues.addHandler).toHaveBeenCalled();
-        expect(mockAppLifecycle.onInitialise.addHandler).toHaveBeenCalled();
-        for (const handler of onInitialisedHandlers) {
-            await handler();
-        }
-        expect(mockAPI.addCommand).toHaveBeenCalled();
-        const preOfflineLogs = logs.filter((e) => e.includes("offline")).length;
-        for (const handler of onScanningStartupIssuesHandlers) {
-            await handler();
-        }
-        const offlineLogs = logs.filter((e) => e.includes("offline")).length;
-        expect(offlineLogs).toBe(preOfflineLogs + 1); // The handler should log about being offline
-        const previousApplyPartialCallCount = settingMock.applyPartial.mock.calls.length;
-        context.events.emitEvent(EVENT_REQUEST_CHECK_REMOTE_SIZE);
-        await new Promise((resolve) => setTimeout(resolve, 20)); // Wait for async handlers to complete
-        // Since the actual logic of the handlers is tested in their respective unit tests, here we just verify that the event triggers without errors
-        expect(settingMock.applyPartial.mock.calls.length).toBe(previousApplyPartialCallCount + 1);
 
-        // Simulate command execution which should also trigger the check
-        for (const handler of commandCallbacks) {
-            await handler();
-        }
-        // After running the command callback, applyPartial should be called again to reset the threshold
-        expect(settingMock.applyPartial.mock.calls.length).toBe(previousApplyPartialCallCount + 2);
+        expect(onScanningStartupIssues.addHandler).toHaveBeenCalledTimes(1);
+        // No "Reset notification threshold and check the remote database
+        // usage": there is no threshold state left to reset.
+        expect(onInitialise.addHandler).not.toHaveBeenCalled();
+        expect(addCommand).not.toHaveBeenCalled();
+
+        await expect(scanAllStat(host, logger)).resolves.toBe(true);
     });
 });

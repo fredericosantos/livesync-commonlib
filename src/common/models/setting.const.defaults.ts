@@ -161,7 +161,10 @@ export const SETTINGS_SCHEMA_DEFAULTS: ObsidianLiveSyncSettings = {
     enableChunkSplitterV2: false,
     disableWorkerForGeneratingChunks: false,
     processSmallFilesInUIThread: false,
-    notifyThresholdOfRemoteStorageSize: -1,
+    // 0 means "never warn". It was -1, meaning "undecided", which is what made
+    // start-up stop and ask; nothing asks any more, so there is no state left
+    // for a negative number to represent.
+    notifyThresholdOfRemoteStorageSize: 0,
 
     usePluginSyncV2: false,
     usePluginEtc: false,

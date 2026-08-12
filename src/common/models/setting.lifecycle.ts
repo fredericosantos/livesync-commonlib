@@ -188,6 +188,14 @@ export function prepareSettingsForLoad(
         migrated = { ...migrated, syncInternalFiles: true, usePluginSync: false };
     }
 
+    // A negative capacity threshold meant "undecided", and start-up stopped to
+    // ask. Nothing asks any more, so the value has no reading left: it becomes
+    // zero, which is the number the settings page shows for "never warn".
+    const settledCapacityThreshold = (migrated.notifyThresholdOfRemoteStorageSize ?? 0) < 0;
+    if (settledCapacityThreshold) {
+        migrated = { ...migrated, notifyThresholdOfRemoteStorageSize: 0 };
+    }
+
     return {
         settings: cloneSettings(migrated, SETTINGS_SCHEMA_DEFAULTS),
         sourceVersion,
@@ -198,7 +206,8 @@ export function prepareSettingsForLoad(
             sourceVersion !== targetVersion ||
             normalisedConfiguredState ||
             normalisedFilenameCase ||
-            adoptedCustomisationSync,
+            adoptedCustomisationSync ||
+            settledCapacityThreshold,
         requiresSyncReview: reviewReasons.length > 0,
         reviewReasons,
     };
