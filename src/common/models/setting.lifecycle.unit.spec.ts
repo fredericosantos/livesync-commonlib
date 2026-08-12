@@ -112,6 +112,45 @@ describe("prepareSettingsForLoad", () => {
         expect(prepared.settings.syncInternalFiles).toBe(false);
     });
 
+    it("revives a configured Vault that has no way left to trigger replication", () => {
+        const prepared = prepareSettingsForLoad({
+            settingVersion: CURRENT_SETTING_VERSION,
+            isConfigured: true,
+            liveSync: false,
+            periodicReplication: false,
+            syncOnSave: false,
+            syncOnEditorSave: false,
+            syncOnStart: false,
+            syncOnFileOpen: false,
+            syncAfterMerge: false,
+        });
+
+        expect(prepared.settings.liveSync).toBe(true);
+        expect(prepared.changed).toBe(true);
+    });
+
+    it("leaves a Vault alone when something can still trigger replication", () => {
+        const prepared = prepareSettingsForLoad({
+            settingVersion: CURRENT_SETTING_VERSION,
+            isConfigured: true,
+            liveSync: false,
+            syncOnSave: true,
+        });
+
+        expect(prepared.settings.liveSync).toBe(false);
+        expect(prepared.settings.syncOnSave).toBe(true);
+    });
+
+    it("does not switch synchronisation on for a Vault that is not configured", () => {
+        const prepared = prepareSettingsForLoad({
+            settingVersion: CURRENT_SETTING_VERSION,
+            isConfigured: false,
+            handleFilenameCaseSensitive: false,
+        });
+
+        expect(prepared.settings.liveSync).toBe(false);
+    });
+
     it("does not downgrade settings written by a newer schema", () => {
         const futureVersion = CURRENT_SETTING_VERSION + 1;
         const prepared = prepareSettingsForLoad({
