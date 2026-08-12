@@ -251,16 +251,16 @@ Please enable them from the settings screen after setup is complete.`,
         return Promise.resolve(true);
     }
 
+    /**
+     * Stops replication for the duration of an initialisation.
+     *
+     * One switch, because there is one way to replicate. This used to clear
+     * seven — a polling timer and five event triggers alongside continuous
+     * replication — and the caller had to remember to restore all of them,
+     * which for a long time it did not.
+     */
     async suspendAllSync() {
-        await this.setting.applyPartial({
-            liveSync: false,
-            periodicReplication: false,
-            syncOnSave: false,
-            syncOnEditorSave: false,
-            syncOnStart: false,
-            syncOnFileOpen: false,
-            syncAfterMerge: false,
-        });
+        await this.setting.applyPartial({ liveSync: false });
         await this.setting.suspendExtraSync();
     }
     async suspendReflectingDatabase(ignoreMinIO: boolean = false) {

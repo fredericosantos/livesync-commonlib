@@ -124,29 +124,9 @@ export const SettingInformation: Partial<Record<keyof AllSettings, Configuration
     configPassphraseStore: {
         name: "Encrypting sensitive configuration items",
     },
-    syncOnSave: {
-        name: "Sync on Save",
-        desc: "Starts synchronisation when a file is saved.",
-    },
-    syncOnEditorSave: {
-        name: "Sync on Editor Save",
-        desc: "When you save a file in the editor, start a sync automatically",
-    },
     keepReplicationActiveInBackground: {
         name: "Keep replication active in the background",
         desc: "Desktop only; uses more battery and network.",
-    },
-    syncOnFileOpen: {
-        name: "Sync on File Open",
-        desc: "Forces the file to be synced when opened.",
-    },
-    syncOnStart: {
-        name: "Sync on Startup",
-        desc: "Automatically Sync all files when opening Obsidian.",
-    },
-    syncAfterMerge: {
-        name: "Sync after merging file",
-        desc: "Sync automatically after merging files",
     },
     trashInsteadDelete: {
         name: "Use the trash bin",
@@ -323,10 +303,6 @@ export const SettingInformation: Partial<Record<keyof AllSettings, Configuration
     },
     syncMode: {
         name: "Sync Mode",
-    },
-    periodicReplicationInterval: {
-        name: "Periodic Sync interval",
-        desc: "Interval (sec)",
     },
     syncInternalFilesBeforeReplication: {
         name: "Scan for hidden files before replication",

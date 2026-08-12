@@ -57,20 +57,16 @@ export interface CouchDBConnection {
      */
     useRequestAPI: boolean;
 }
-/**
- * Interface representing the settings for periodic replication.
+/*
+ * `PeriodicReplicationSettings` was here.
+ *
+ * Replication is continuous, and that is the whole of the policy. The six
+ * alternatives to it — a polling timer, and syncing on start, on save, on
+ * editor save, on file open, and after a merge — were six ways of answering one
+ * question, "when should this device talk to the server?", none of which had a
+ * defensible answer for a self-hosted CouchDB on the same network. They existed
+ * for hosts that cannot hold a connection open. This one can.
  */
-interface PeriodicReplicationSettings {
-    /**
-     * Indicates whether periodic replication is enabled.
-     */
-    periodicReplication: boolean;
-
-    /**
-     * The interval, in milliseconds, at which periodic replication occurs.
-     */
-    periodicReplicationInterval: number;
-}
 
 export type ConfigPassphraseStore = "" /* default */ | "LOCALSTORAGE" | "ASK_AT_LAUNCH";
 
@@ -102,25 +98,6 @@ interface SyncMethodSettings {
      * Synchronise in Live. This is an exclusive setting against other sync methods.
      */
     liveSync: boolean;
-    /**
-     * automatically run sync on save.
-     * File modification will trigger the sync, even if the file is not changed on the editor.
-     */
-    syncOnSave: boolean;
-    /**
-     * automatically run sync on starting the plug-in.
-     */
-    syncOnStart: boolean;
-    /**
-     * automatically run sync on opening a file.
-     */
-    syncOnFileOpen: boolean;
-    /**
-     * automatically run sync on editor save.
-     * Different from syncOnSave, this is only reacts to the editor save event.
-     */
-    syncOnEditorSave: boolean;
-
     /**
      * Desktop only, opt-in. Keep replication running while the window is hidden or minimised,
      * instead of suspending it until the window becomes visible again. The trigger is
@@ -944,11 +921,6 @@ interface ConflictHandlingSettings {
  */
 interface MergeBehaviourSettings {
     /**
-     * Indicates whether to synchronise after merging.
-     */
-    syncAfterMerge: boolean;
-
-    /**
      * Determines if conflicts should be resolved by choosing the newer file.
      */
     resolveConflictsByNewerFile: boolean;
@@ -1048,7 +1020,6 @@ interface ObsidianLiveSyncSettings_PluginSetting
         FileHandlingSettings,
         MergeBehaviourSettings,
         EncryptedUserSettings,
-        PeriodicReplicationSettings,
         InternalFileSettings,
         PluginSyncSettings,
         ExtraTweakSettings,

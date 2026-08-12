@@ -112,33 +112,31 @@ describe("prepareSettingsForLoad", () => {
         expect(prepared.settings.syncInternalFiles).toBe(false);
     });
 
-    it("revives a configured Vault that has no way left to trigger replication", () => {
+    it("revives a configured Vault that has stopped replicating", () => {
         const prepared = prepareSettingsForLoad({
             settingVersion: CURRENT_SETTING_VERSION,
             isConfigured: true,
             liveSync: false,
-            periodicReplication: false,
-            syncOnSave: false,
-            syncOnEditorSave: false,
-            syncOnStart: false,
-            syncOnFileOpen: false,
-            syncAfterMerge: false,
         });
 
         expect(prepared.settings.liveSync).toBe(true);
         expect(prepared.changed).toBe(true);
     });
 
-    it("leaves a Vault alone when something can still trigger replication", () => {
+    // The six alternatives to continuous replication are gone entirely. A Vault
+    // that stored one keeps the dead key — unknown keys are carried through, so
+    // that settings written by a newer schema survive a downgrade — but nothing
+    // reads it, and it cannot stand in for the replication that is missing.
+    it("does not let a discarded trigger stand in for continuous replication", () => {
         const prepared = prepareSettingsForLoad({
             settingVersion: CURRENT_SETTING_VERSION,
             isConfigured: true,
             liveSync: false,
             syncOnSave: true,
-        });
+            periodicReplication: true,
+        } as never);
 
-        expect(prepared.settings.liveSync).toBe(false);
-        expect(prepared.settings.syncOnSave).toBe(true);
+        expect(prepared.settings.liveSync).toBe(true);
     });
 
     it("does not switch synchronisation on for a Vault that is not configured", () => {

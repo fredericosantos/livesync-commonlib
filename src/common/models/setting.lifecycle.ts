@@ -196,23 +196,14 @@ export function prepareSettingsForLoad(
         migrated = { ...migrated, notifyThresholdOfRemoteStorageSize: 0 };
     }
 
-    // A configured Vault with no way to trigger replication is not a
-    // preference; it is damage. Vault initialisation switches every trigger off
-    // so that seeding cannot race with ordinary replication, and used not to
-    // switch them back on — leaving a Vault that had connected successfully,
-    // created its remote database and written its version marker, and would
-    // then never synchronise again. Continuous replication is not a question
-    // this fork asks, so there is no interface through which anyone could have
-    // chosen this state on purpose.
-    const revivedSynchronisation =
-        migrated.isConfigured === true &&
-        !migrated.liveSync &&
-        !migrated.periodicReplication &&
-        !migrated.syncOnSave &&
-        !migrated.syncOnEditorSave &&
-        !migrated.syncOnStart &&
-        !migrated.syncOnFileOpen &&
-        !migrated.syncAfterMerge;
+    // A configured Vault that is not replicating is not expressing a
+    // preference; it is damage. Initialisation switches replication off so that
+    // seeding cannot race with it, and used not to switch it back on — leaving
+    // a Vault that had connected successfully, created its remote database and
+    // written its version marker, and would then never synchronise again.
+    // Continuous replication is the only mode there is, and nothing asks about
+    // it, so there is no way anyone chose this on purpose.
+    const revivedSynchronisation = migrated.isConfigured === true && !migrated.liveSync;
     if (revivedSynchronisation) {
         migrated = { ...migrated, liveSync: true };
     }
