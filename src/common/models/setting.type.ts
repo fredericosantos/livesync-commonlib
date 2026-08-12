@@ -335,37 +335,15 @@ interface UISettings {
 }
 
 /**
- * Interface representing the settings for mode of exposing advanced things.
- */
-interface ModeSettings {
-    /**
-     * Indicates whether the advanced mode is enabled.
-     */
-    useAdvancedMode: boolean;
-
-    /**
-     * Indicates whether the power user mode is enabled.
-     */
-    usePowerUserMode: boolean;
-
-    /**
-     * Indicates whether the edge case mode is enabled.
-     */
-    useEdgeCaseMode: boolean;
-}
-
-/**
  * Interface representing the settings for debug mode.
  */
 interface DebugModeSettings {
     /**
-     * Indicates whether the debug tools of Self-hosted LiveSync are enabled.
-     */
-    enableDebugTools: boolean;
-    /**
      * Indicates whether to write log to the file.
      */
     writeLogToTheFile: boolean;
+    // `enableDebugTools` was here, and the developer tools it gated were an
+    // island that `main.ts` had already stopped constructing.
 }
 
 /**
@@ -859,20 +837,6 @@ interface ReplicationSetting {
 }
 
 /**
- * Interface representing the settings for targetting files.
- */
-interface FileHandlingSettings {
-    /**
-     * The regular expression for files to be synchronised.
-     */
-    syncOnlyRegEx: CustomRegExpSourceList<"|[]|">; // I really regret this delimiter.
-    /**
-     * The regular expression for files to be ignored during synchronisation.
-     */
-    syncIgnoreRegEx: CustomRegExpSourceList<"|[]|">;
-}
-
-/**
  * Interface representing the settings for processing behaviour.
  */
 interface ProcessingBehaviourSettings {
@@ -1055,7 +1019,6 @@ interface ObsidianLiveSyncSettings_PluginSetting
         PeriodicReplicationSettings,
         InternalFileSettings,
         PluginSyncSettings,
-        ModeSettings,
         ExtraTweakSettings,
         BetaTweakSettings,
         ObsoleteSettings,

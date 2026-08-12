@@ -521,24 +521,20 @@ export class CustomRegExp {
     }
 }
 
+/**
+ * The remaining regular-expression settings all govern hidden files, and all
+ * use the same delimiter. They are not shown on the settings page: their
+ * defaults exclude the things that must never be synchronised (`node_modules`,
+ * `.git`, and the plug-in's own configuration), and there is no other reason to
+ * write a regular expression about the configuration folder.
+ */
 type RegExpSettingKey =
-    | "syncOnlyRegEx"
-    | "syncIgnoreRegEx"
     | "syncInternalFilesIgnorePatterns"
     | "syncInternalFilesTargetPatterns"
     | "syncInternalFileOverwritePatterns";
 export function getFileRegExp(settings: ObsidianLiveSyncSettings | RemoteDBSettings, key: RegExpSettingKey) {
     const flagCase = settings.handleFilenameCaseSensitive ? "" : "i";
-    if (
-        key === "syncInternalFilesIgnorePatterns" ||
-        key === "syncInternalFilesTargetPatterns" ||
-        key === "syncInternalFileOverwritePatterns"
-    ) {
-        const regExp = (settings as ObsidianLiveSyncSettings)[key];
-        return parseCustomRegExpList(regExp, flagCase, ",");
-    }
-    const regExp = settings[key];
-    return parseCustomRegExpList(regExp, flagCase, "|[]|");
+    return parseCustomRegExpList((settings as ObsidianLiveSyncSettings)[key], flagCase, ",");
 }
 
 /**

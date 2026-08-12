@@ -379,22 +379,6 @@ export const SettingInformation: Partial<Record<keyof AllSettings, Configuration
         name: "Maximum request size for manually resending chunks",
         desc: "MB per request",
     },
-    useAdvancedMode: {
-        name: "Enable advanced features",
-        // desc: "Enable advanced mode"
-    },
-    usePowerUserMode: {
-        name: "Enable poweruser features",
-        // desc: "Enable power user mode",
-        // level: LEVEL_ADVANCED
-    },
-    useEdgeCaseMode: {
-        name: "Enable edge case treatment features",
-    },
-    enableDebugTools: {
-        name: "Enable Developers' Debug Tools (If available).",
-        desc: "While enabled, it causes very performance impact but debugging replication testing and other features will be enabled. Please disable this if you have not read the source code. Requires restart of Obsidian. Sometimes there is no implementation.",
-    },
     suppressNotifyHiddenFilesChange: {
         name: "Suppress notification of hidden files change",
         desc: "If enabled, the notification of hidden files change will be suppressed.",

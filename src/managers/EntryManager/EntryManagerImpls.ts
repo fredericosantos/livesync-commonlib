@@ -249,14 +249,11 @@ export function isTargetFile(host: NecessaryServicesInterfaces<"setting", never>
             return false;
         }
     }
-    if (settings.syncOnlyRegEx) {
-        const syncOnly = getFileRegExp(settings, "syncOnlyRegEx");
-        if (syncOnly.length > 0 && !syncOnly.some((e) => e.test(file))) return false;
-    }
-    if (settings.syncIgnoreRegEx) {
-        const syncIgnore = getFileRegExp(settings, "syncIgnoreRegEx");
-        if (syncIgnore.some((e) => e.test(file))) return false;
-    }
+    // Path filtering happens in one place only: the ignore files. See
+    // `isAcceptedByIgnoreFilesFactory`. There used to be a second, parallel
+    // mechanism here — two regular-expression lists kept in the plug-in's own
+    // settings — which could express nothing the ignore files cannot, and which
+    // was invisible from inside the Vault it governed.
     return true;
 }
 export async function prepareChunk(

@@ -92,8 +92,6 @@ export const SETTINGS_SCHEMA_DEFAULTS: ObsidianLiveSyncSettings = {
     ignoreVersionCheck: false,
     lastReadUpdates: 0,
     deleteMetadataOfDeletedFiles: false,
-    syncIgnoreRegEx: "" as CustomRegExpSourceList<"|[]|">,
-    syncOnlyRegEx: "" as CustomRegExpSourceList<"|[]|">,
     customChunkSize: 0,
     readChunksOnline: true,
     watchInternalFileChanges: true,
@@ -165,10 +163,6 @@ export const SETTINGS_SCHEMA_DEFAULTS: ObsidianLiveSyncSettings = {
      * This setting is no longer used and will be removed in the future.
      */
     useSegmenter: false,
-    useAdvancedMode: false,
-    usePowerUserMode: false,
-    useEdgeCaseMode: false,
-    enableDebugTools: false,
     suppressNotifyHiddenFilesChange: false,
     syncMinimumInterval: 2000,
     ...P2P_DEFAULT_SETTINGS,

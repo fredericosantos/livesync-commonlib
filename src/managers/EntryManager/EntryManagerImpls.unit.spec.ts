@@ -170,24 +170,19 @@ describe("EntryManagerImpls", () => {
             expect(result).toBe(false);
         });
 
-        it("should respect syncOnlyRegEx setting", () => {
-            const services = createMockServices({
-                syncOnlyRegEx: "^allowed/.*" as any,
-            });
+        // Path filtering is the ignore files' job, and theirs alone; see
+        // `isAcceptedByIgnoreFilesFactory`. This function decides only what a
+        // path *is* — a chunk, a hidden file, a name the database cannot hold —
+        // never what the user wants excluded. It used to do both, through a
+        // pair of regular-expression settings that duplicated the ignore files
+        // and were invisible from inside the Vault they governed.
+        it("does not filter ordinary paths: that belongs to the ignore files", () => {
+            const services = createMockServices({});
             const host = createHost(services.mockSettingService);
 
             expect(isTargetFile(host, "allowed/file.md")).toBe(true);
-            expect(isTargetFile(host, "notallowed/file.md")).toBe(false);
-        });
-
-        it("should respect syncIgnoreRegEx setting", () => {
-            const services = createMockServices({
-                syncIgnoreRegEx: "^ignored/.*" as any,
-            });
-            const host = createHost(services.mockSettingService);
-
-            expect(isTargetFile(host, "ignored/file.md")).toBe(false);
-            expect(isTargetFile(host, "normal/file.md")).toBe(true);
+            expect(isTargetFile(host, "notallowed/file.md")).toBe(true);
+            expect(isTargetFile(host, "ignored/file.md")).toBe(true);
         });
 
         it("should return false for hidden files when syncInternalFiles is false", () => {
