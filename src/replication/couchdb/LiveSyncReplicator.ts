@@ -815,7 +815,13 @@ export class LiveSyncCouchDBReplicator extends LiveSyncAbstractReplicator {
                 app_version: this.env.services.API.getAppVersion(),
                 plugin_version: this.env.services.API.getPluginVersion(),
                 vault_name: this.env.services.vault.vaultName(),
-                device_name: this.env.services.vault.getVaultName(),
+                // The device's name, when the host has one. `getVaultName()` is
+                // the vault name plus the database suffix, which is a fine key
+                // and a terrible label: a phone appeared in the server's device
+                // list as "Vault-documents/Vault". It stays as the fallback,
+                // because a host that names no devices must still say
+                // something, and this is what every existing record contains.
+                device_name: this.env.services.setting.getDeviceAndVaultName() || this.env.services.vault.getVaultName(),
                 progress: progress,
             } satisfies DeviceInfo;
 
