@@ -56,6 +56,20 @@ export type EntryBase = {
      * Deleted flag.
      */
     deleted?: boolean;
+    /**
+     * The name of the device that wrote this revision.
+     *
+     * Nothing else in the document says where it came from, which meant a
+     * conflict could be described only as two timestamps: the reader was asked
+     * to choose between two versions of their own settings with no way to tell
+     * which was the phone and which was the desk.
+     *
+     * Optional, and permanently so. Revisions written before this existed do not
+     * have it, neither do revisions from any client that does not set it, and
+     * there is no way to work it out after the fact — so every reader of this
+     * field must have an answer for its absence.
+     */
+    device?: string;
 };
 
 export type EdenChunk = {

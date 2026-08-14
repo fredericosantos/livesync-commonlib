@@ -202,6 +202,10 @@ export async function putDBEntry(
             size: note.size,
             type: note.datatype,
             eden: {},
+            // Who wrote this revision. Stored on the document because a
+            // revision has no other record of its origin: CouchDB knows the
+            // order revisions arrived in and nothing about where from.
+            device: host.services.setting.getDeviceAndVaultName() || undefined,
         };
 
         return (
@@ -322,6 +326,7 @@ export async function getDBEntryMetaByPath(
                 _revs_info: obj?._revs_info ?? undefined,
                 type: type,
                 eden: "eden" in obj ? obj.eden : {},
+                device: note.device,
             };
             return doc;
         }
@@ -354,6 +359,7 @@ function complementEntryMeta(note: NoteEntry) {
         deleted: deleted,
         type: "newnote",
         eden: "eden" in note ? note.eden : {},
+        device: note.device,
     };
     return doc;
 }
@@ -488,6 +494,7 @@ async function respondEntryFromMeta(
             eden: meta.eden,
             deleted: deleted,
             type: meta.type,
+            device: meta.device,
         };
         if (dump) {
             Logger(`--Loaded Document--`);

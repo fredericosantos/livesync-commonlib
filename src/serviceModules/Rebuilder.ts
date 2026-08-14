@@ -104,11 +104,19 @@ export class ServiceRebuilder extends ServiceModuleBase<ServiceRebuilderDependen
         }
     }
 
+    /**
+     * Rebuilding suspends the synchronisation of the configuration folder, and
+     * this is where that is admitted.
+     *
+     * The copy used to name Customisation Sync, which no longer exists, and
+     * "Hidden File Sync", which is what the mechanism is called in the source
+     * rather than what the switch controlling it is called on screen. Naming a
+     * feature the reader cannot find is worse than saying nothing.
+     */
     async informOptionalFeatures() {
         await this.UI.showMarkdownDialog(
-            "All optional features are disabled",
-            `Customisation Sync and Hidden File Sync will all be disabled.
-Please enable them from the settings screen after setup is complete.`,
+            "App settings are no longer syncing",
+            "Rebuilding switched off *Sync app settings and plugins*. Turn it back on in Settings when you are ready.",
             ["OK"]
         );
     }

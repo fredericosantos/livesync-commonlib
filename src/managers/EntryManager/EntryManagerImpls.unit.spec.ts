@@ -56,6 +56,10 @@ function createMockServices(settings: Partial<ObsidianLiveSyncSettings> = {}) {
 
     const mockSettingService: ISettingService = {
         currentSettings: vi.fn(() => fullSettings),
+        // Stamped onto every document written. A device that cannot name itself
+        // is a real state — the name is assigned at first launch and this runs
+        // before that — so the empty string is what the tests use.
+        getDeviceAndVaultName: vi.fn(() => ""),
     } as unknown as ISettingService;
 
     const mockPathService: IPathService = {
@@ -325,6 +329,28 @@ describe("EntryManagerImpls", () => {
                 expect(doc._id).toBe(entry._id);
                 expect(doc.type).toBe("plain");
             }
+        });
+
+        it("records which device wrote the revision", async () => {
+            const { mockSettingService: named, mockPathService: paths } = createMockServices();
+            vi.mocked(named.getDeviceAndVaultName).mockReturnValue("Fred's MacBook");
+            const entry = createSavingEntry("attributed-entry", "Written somewhere in particular");
+
+            await putDBEntry(createHost(named, paths), { localDatabase: db, chunkManager, hashManager, splitter }, entry);
+
+            expect(await db.get(entry._id)).toMatchObject({ device: "Fred's MacBook" });
+        });
+
+        it("leaves the device unset when this one has no name yet", async () => {
+            // The name is assigned at first launch, and documents can be written
+            // before that. An empty string would be a device called "", which
+            // would then be offered as one side of a conflict.
+            const entry = createSavingEntry("anonymous-entry", "Written before the device was named");
+            const host = createHost(mockSettingService, mockPathService);
+
+            await putDBEntry(host, { localDatabase: db, chunkManager, hashManager, splitter }, entry);
+
+            expect(await db.get(entry._id)).not.toHaveProperty("device");
         });
 
         it("persists every referenced chunk before publishing its metadata", async () => {
