@@ -403,8 +403,28 @@ export interface ITestService {
 
     addTestResult(name: string, key: string, result: boolean, summary?: string, message?: string): void;
 }
+/**
+ * Opening a dialogue, described without naming how it is drawn.
+ *
+ * `TBuild` is whatever the platform's dialogue manager takes — a builder
+ * function in Obsidian's case. This library never constructs one and never
+ * looks inside it; it only needs to say that a platform has somewhere to put
+ * them, so that features living downstream can reach one through the service
+ * graph they already hold.
+ */
+export interface IDialogManager {
+    open<TResult, TInitial = undefined>(build: unknown, initialData?: TInitial): Promise<TResult | undefined>;
+    openWithExplicitCancel<TResult, TInitial = undefined>(
+        build: unknown,
+        initialData?: TInitial
+    ): Promise<TResult | "cancelled">;
+}
+
 export interface IUIService {
     promptCopyToClipboard(title: string, value: string): Promise<boolean>;
+
+    /** Where this platform puts dialogues. */
+    get dialogManager(): IDialogManager;
 
     showMarkdownDialog<T extends string[]>(
         title: string,

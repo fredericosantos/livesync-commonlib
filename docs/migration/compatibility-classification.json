@@ -8,7 +8,10 @@
             "owner": "Commonlib",
             "destination": "The current exact-version compatibility boundary, with a possible focused /setup-uri entry after LiveSync 1.0",
             "policy": "Do not create a new entry merely to clean up imports before LiveSync 1.0. A later focused entry may move only the reviewed Setup URI encoding, decoding, and URI-family constants; it must not promote either source module wholesale or pull the CouchDB adapter into Setup URI generation.",
-            "paths": ["API/processSetting", "common/models/shared.const"]
+            "paths": [
+                "API/processSetting",
+                "common/models/shared.const"
+            ]
         },
         {
             "id": "settings-focused-migration",
@@ -27,21 +30,28 @@
             "owner": "Commonlib",
             "destination": "The existing /remote-configurations focused entry",
             "policy": "Expose reviewed connection parsing and profile operations through the focused entry, then remove downstream imports of the compatibility modules.",
-            "paths": ["common/ConnectionString", "serviceFeatures/remoteConfig"]
+            "paths": [
+                "common/ConnectionString",
+                "serviceFeatures/remoteConfig"
+            ]
         },
         {
             "id": "setup-tool-database-version-compatibility",
             "owner": "Commonlib",
             "destination": "The current exact-version setup-tool compatibility boundary, with a possible narrow /database-version entry after LiveSync 1.0",
             "policy": "Keep the proven setup tool on its immutable Commonlib version for LiveSync 1.0. Do not combine database-version negotiation with synchronisation-parameter lifecycle or expose the wider PouchDB implementation module as a new public contract.",
-            "paths": ["pouchdb/negotiation"]
+            "paths": [
+                "pouchdb/negotiation"
+            ]
         },
         {
             "id": "rpc-fancy-kit-transition",
             "owner": "Fancy Kit after rewrite",
             "destination": "The planned independently owned Fancy Kit RPC implementation",
             "policy": "Keep only for the current maintained LiveSync P2P composition. It is not a Commonlib 1.0 API and must not gain new consumers.",
-            "paths": ["rpc/transports/DiagRTCPeerConnections.utils"]
+            "paths": [
+                "rpc/transports/DiagRTCPeerConnections.utils"
+            ]
         },
         {
             "id": "p2p-composition-internal",
@@ -110,7 +120,6 @@
                 "services/base/ServiceBase",
                 "services/base/SettingService",
                 "services/base/UnresolvedErrorManager",
-                "services/implements/base/SvelteDialog",
                 "services/implements/base/UIService",
                 "services/implements/browser/ConfigServiceBrowserCompat",
                 "services/implements/headless/HeadlessAPIService",

@@ -96,7 +96,6 @@ async function sourceTargetForAlias(specifier) {
     const sourcePathWithExtension = specifier.slice("@lib/".length);
     if (sourcePathWithExtension.endsWith(".json")) return sourcePathWithExtension;
     const sourcePath = sourcePathWithExtension.replace(/\.(?:ts|js)$/u, "");
-    if (sourcePath.endsWith(".svelte")) return `${sourcePath}.js`;
     const directTarget = `${sourcePath}.js`;
     if (await pathExists(resolve(outputDirectory, directTarget))) return directTarget;
     const indexTarget = `${sourcePath}/index.js`;
@@ -224,8 +223,6 @@ async function writePackageManifest() {
         },
         exports: createExports(),
         dependencies: sourceManifest.dependencies,
-        peerDependencies: { svelte: sourceManifest.devDependencies.svelte },
-        peerDependenciesMeta: { svelte: { optional: true } },
         engines: sourceManifest.engines,
     };
     await writeFile(resolve(packageDirectory, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);

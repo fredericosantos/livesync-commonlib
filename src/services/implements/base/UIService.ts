@@ -1,47 +1,34 @@
 import type { Confirm } from "@lib/interfaces/Confirm";
-import type { ComponentHasResult, SvelteDialogManager } from "@lib/services/implements/base/SvelteDialog";
-import type { IAPIService, IUIService } from "@lib/services/base/IService";
+import type { IAPIService, IDialogManager, IUIService } from "@lib/services/base/IService";
 
 import { ServiceBase, type ServiceContext } from "@lib/services/base/ServiceBase";
 
 export type UIServiceDependencies<T extends ServiceContext = ServiceContext> = {
-    dialogManager: SvelteDialogManager<T>;
     APIService: IAPIService;
-};
-
-type DialogResult = "ok" | "cancel";
-type DialogParams = {
-    title: string;
-    dataToCopy: string;
 };
 
 export abstract class UIService<T extends ServiceContext = ServiceContext>
     extends ServiceBase<T>
     implements IUIService
 {
-    private _dialogManager: SvelteDialogManager<T>;
     protected _APIService: IAPIService;
-    abstract get dialogToCopy(): ComponentHasResult<DialogResult, DialogParams>;
     constructor(context: T, dependents: UIServiceDependencies<T>) {
         super(context);
-        this._dialogManager = dependents.dialogManager;
         this._APIService = dependents.APIService;
     }
-    get dialogManager(): SvelteDialogManager<T> {
-        return this._dialogManager;
-    }
 
-    async promptCopyToClipboard(title: string, value: string): Promise<boolean> {
-        const param = {
-            title: title,
-            dataToCopy: value,
-        };
-        const result = await this._dialogManager.open<DialogResult, DialogParams>(this.dialogToCopy, param);
-        if (result !== "ok") {
-            return false;
-        }
-        return true;
-    }
+    /**
+     * Show `value` somewhere it can be copied from.
+     *
+     * Platform-specific, and now abstract. It used to be implemented here by
+     * opening a *Svelte component* the platform supplied — which is why this
+     * library, which does no rendering, depended on a UI framework and carried
+     * a dialogue host, a mixin and a context key to mount one.
+     */
+    abstract promptCopyToClipboard(title: string, value: string): Promise<boolean>;
+
+    /** Where this platform puts dialogues. See {@link IDialogManager}. */
+    abstract get dialogManager(): IDialogManager;
 
     showMarkdownDialog<T extends string[]>(
         title: string,

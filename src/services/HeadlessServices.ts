@@ -19,7 +19,6 @@ import type { ServiceInstances } from "@lib/services/ServiceHub";
 import { UIService } from "@lib/services/implements/base/UIService";
 import { HeadlessAPIService } from "./implements/headless/HeadlessAPIService";
 import { HeadlessDatabaseService, HeadlessKeyValueDBService } from "./implements/headless/HeadlessDatabaseService";
-import type { ComponentHasResult, SvelteDialogManager } from "./implements/base/SvelteDialog";
 import type { DatabaseService } from "@lib/services/base/DatabaseService.ts";
 import { ControlService } from "./base/ControlService";
 import { InjectableSettingService } from "./implements/injectable/InjectableSettingService";
@@ -38,32 +37,20 @@ class HeadlessAppLifecycleService<T extends ServiceContext> extends InjectableAp
     }
 }
 
-class HeadlessSvelteDialogManager<T extends ServiceContext> implements SvelteDialogManager<T> {
-    openSvelteDialog<T, U>(component: ComponentHasResult<T, U>, initialData?: U): Promise<T | undefined> {
-        throw new Error("Method not implemented.");
-    }
-    open<T, U = T>(component: ComponentHasResult<T, U>, initialData?: U): Promise<T | undefined> {
-        return this.openSvelteDialog(component, initialData);
-    }
-    openWithExplicitCancel<T, U = T>(component: ComponentHasResult<T, U>, initialData?: U): Promise<T> {
-        throw new Error("Method not implemented.");
-    }
-}
-
 type HeadlessUIServiceDependencies<T extends ServiceContext = ServiceContext> = {
     APIService: HeadlessAPIService<T>;
 };
 
 class HeadlessUIService<T extends ServiceContext> extends UIService<T> {
-    override get dialogToCopy(): never {
-        throw new Error("Method not implemented.");
-    }
     constructor(context: T, dependents: HeadlessUIServiceDependencies<T>) {
-        const headlessSvelteDialogManager = new HeadlessSvelteDialogManager<T>();
-        super(context, {
-            dialogManager: headlessSvelteDialogManager,
-            APIService: dependents.APIService,
-        });
+        super(context, { APIService: dependents.APIService });
+    }
+    /** Nothing here has a clipboard, or a reader to press a button. */
+    promptCopyToClipboard(): Promise<boolean> {
+        return Promise.resolve(false);
+    }
+    get dialogManager(): never {
+        throw new Error("A headless runtime has nobody to show a dialogue to.");
     }
 }
 // type Constructor<T> = new (...args: any[]) => T;

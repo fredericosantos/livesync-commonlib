@@ -282,9 +282,7 @@ void memoryIo;
 );
 await writeConsumerFile(
     "dialogue-compat.ts",
-    `import { SvelteDialogMixIn } from "${packageName}/compat/services/implements/base/SvelteDialog";
-
-void SvelteDialogMixIn;
+    `
 `
 );
 await writeConsumerFile(

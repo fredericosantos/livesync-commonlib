@@ -80,7 +80,6 @@
     "esbuild-plugin-inline-worker": "^0.1.1",
     "fake-indexeddb": "^6.2.5",
     "prettier": "3.8.1",
-    "svelte": "5.56.3",
     "tinyglobby": "^0.2.15",
     "typescript": "5.9.3",
     "vitest": "^4.1.8"

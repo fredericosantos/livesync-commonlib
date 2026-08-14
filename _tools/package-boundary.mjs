@@ -1,7 +1,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import { relative, resolve, sep } from "node:path";
 
-const productionExtensions = [".ts", ".svelte"];
+const productionExtensions = [".ts"];
 const testFilePattern = /(?:\.unit)?\.(?:spec|test)\.ts$/u;
 const importPatterns = [
     /\b(?:import|export)\s+(?:type\s+)?(?:[^;]*?\s+from\s+)?["']([^"']+)["']/gu,
